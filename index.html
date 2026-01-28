@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>알라딘 → 노션 저장</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    input { padding: 10px; width: 100%; max-width: 420px; box-sizing: border-box; }
+    button { padding: 10px 14px; margin-top: 10px; cursor: pointer; }
+    #result { margin-top: 16px; }
+    img { margin-top: 10px; width: 120px; }
+  </style>
+</head>
+<body>
+  <h2>📚 책 검색</h2>
+
+  <input id="keyword" placeholder="제목을 입력해줘!" />
+  <br />
+  <button onclick="searchBook()">검색 후 노션에 저장</button>
+
+  <div id="result"></div>
+
+  <script>
+    async function searchBook() {
+      const q = document.getElementById("keyword").value.trim();
+      const resultDiv = document.getElementById("result");
+
+      if (!q) {
+        alert("책 제목을 입력해줘!");
+        return;
+      }
+
+      resultDiv.innerHTML = "검색 + 저장 중...";
+
+      try {
+        const res = await fetch("/api/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query: q })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          resultDiv.innerHTML = `❌ 오류: ${data.error || "요청 실패"}`;
+          return;
+        }
+
+        if (data.error) {
+          resultDiv.innerHTML = `❌ 오류: ${data.error}`;
+          return;
+        }
+
+        resultDiv.innerHTML = `
+          <div>
+            <div>✅ 저장 완료!</div>
+            <div><b>${data.title}</b></div>
+            ${data.author ? `<div>${data.author}</div>` : ""}
+            ${data.cover ? `<img src="${data.cover}" alt="cover" />` : ""}
+            ${data.link ? `<div><a href="${data.link}" target="_blank" rel="noopener noreferrer">알라딘에서 보기</a></div>` : ""}
+            ${data.notion_url ? `<div><a href="${data.notion_url}" target="_blank" rel="noopener noreferrer">노션 페이지 열기</a></div>` : ""}
+          </div>
+        `;
+      } catch (err) {
+        resultDiv.innerHTML = "❌ 네트워크/서버 오류: " + err.message;
+      }
+    }
+  </script>
+</body>
+</html>
